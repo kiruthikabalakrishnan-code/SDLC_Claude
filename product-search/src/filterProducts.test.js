@@ -17,7 +17,7 @@ describe("filterProducts", () => {
   });
 
   it("supports each approved category and unrestricted All categories", () => {
-    expect(CATEGORIES).toEqual(["Electronics", "Clothing", "Home"]);
+    expect(CATEGORIES).toEqual(["Electronics", "Clothing", "Home", "Beauty"]);
     for (const category of CATEGORIES) {
       expect(filterProducts(sample, { category }).every((item) => item.category === category)).toBe(true);
     }
@@ -38,6 +38,47 @@ describe("filterProducts", () => {
     expect(filterProducts(sample, { query: "WIRELESS", category: "Electronics", maxPrice: 25 }).map(({ id }) => id))
       .toEqual(["b"]);
     expect(filterProducts(sample, { query: "wireless", category: "Clothing", maxPrice: 25 })).toEqual([]);
+  });
+});
+
+describe("Beauty category with the real product data", () => {
+  const ids = (items) => items.map(({ id }) => id);
+
+  it("Beauty products (real data) lists Moisturizer, Sunscreen and Lip tint in order with prices and placeholder image", () => {
+    const beauty = filterProducts(products, { category: "Beauty" });
+    expect(ids(beauty)).toEqual(["moisturizer", "sunscreen", "lip-tint"]);
+    expect(beauty.map(({ name }) => name)).toEqual(["Moisturizer", "Sunscreen", "Lip tint"]);
+    expect(beauty.map(({ price }) => price)).toEqual([12, 20, 9]);
+    expect(beauty.every(({ image }) => image === "/placeholder.svg")).toBe(true);
+  });
+
+  it("Beauty products (real data) match name search case-insensitively (sun, LIP) and AND with category", () => {
+    expect(ids(filterProducts(products, { category: "Beauty", query: "sun" }))).toEqual(["sunscreen"]);
+    expect(ids(filterProducts(products, { category: "Beauty", query: "SUN" }))).toEqual(["sunscreen"]);
+    expect(ids(filterProducts(products, { category: "Beauty", query: "LIP" }))).toEqual(["lip-tint"]);
+    expect(ids(filterProducts(products, { category: "Beauty", query: "lip" }))).toEqual(["lip-tint"]);
+    expect(ids(filterProducts(products, { query: "sun" }))).toEqual(["sunscreen"]);
+  });
+
+  it("Beauty products (real data) apply max price inclusively at 9, 12 and 20", () => {
+    expect(ids(filterProducts(products, { category: "Beauty", maxPrice: 9 }))).toEqual(["lip-tint"]);
+    expect(ids(filterProducts(products, { category: "Beauty", maxPrice: 12 }))).toEqual(["moisturizer", "lip-tint"]);
+    expect(ids(filterProducts(products, { category: "Beauty", maxPrice: 20 }))).toEqual([
+      "moisturizer", "sunscreen", "lip-tint",
+    ]);
+  });
+
+  it("Electronics with 'sun' returns no products (real data)", () => {
+    expect(filterProducts(products, { category: "Electronics", query: "sun" })).toEqual([]);
+  });
+
+  it("category counts are Electronics 5, Clothing 3, Home 4, Beauty 3 and total 15 (real data)", () => {
+    const counts = Object.fromEntries(
+      CATEGORIES.map((category) => [category, filterProducts(products, { category }).length]),
+    );
+    expect(counts).toEqual({ Electronics: 5, Clothing: 3, Home: 4, Beauty: 3 });
+    expect(filterProducts(products, { category: "All categories" })).toHaveLength(15);
+    expect(products).toHaveLength(15);
   });
 });
 
