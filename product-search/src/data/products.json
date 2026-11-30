@@ -10,5 +10,8 @@
   { "id": "laptop-sleeve", "name": "Laptop Sleeve", "category": "Electronics", "price": 28.5, "image": "/placeholder.svg" },
   { "id": "wool-scarf", "name": "Wool Scarf", "category": "Clothing", "price": 42, "image": "/placeholder.svg" },
   { "id": "water-bottle", "name": "Water Bottle", "category": "Home", "price": 16.25, "image": "/placeholder.svg" },
-  { "id": "wireless-mouse", "name": "Wireless Mouse", "category": "Electronics", "price": 24.99, "image": "/placeholder.svg" }
+  { "id": "wireless-mouse", "name": "Wireless Mouse", "category": "Electronics", "price": 24.99, "image": "/placeholder.svg" },
+  { "id": "moisturizer", "name": "Moisturizer", "category": "Beauty", "price": 12, "image": "/placeholder.svg" },
+  { "id": "sunscreen", "name": "Sunscreen", "category": "Beauty", "price": 20, "image": "/placeholder.svg" },
+  { "id": "lip-tint", "name": "Lip tint", "category": "Beauty", "price": 9, "image": "/placeholder.svg" }
 ]

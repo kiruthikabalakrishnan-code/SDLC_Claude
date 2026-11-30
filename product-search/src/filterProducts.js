@@ -1,4 +1,4 @@
-export const CATEGORIES = ["Electronics", "Clothing", "Home"];
+export const CATEGORIES = ["Electronics", "Clothing", "Home", "Beauty"];
 
 export function filterProducts(products, { query = "", category = "All categories", maxPrice = null } = {}) {
   const normalizedQuery = query.trim().toLocaleLowerCase();
