@@ -6,33 +6,33 @@ Do not run a Jira workflow or create business-specific output until a User Story
 
 ## How the framework works
 
-The main Claude session is the **Orchestrator**. Subagents cannot spawn subagents or ask the user questions, so the main session delegates each phase, relays clarification questions to the user, and enforces every gate. The full workflow, state-file format, and gate rules live in the `/run-agentic-sdlc <JIRA-ID> [story]` skill; use it for any end-to-end run.
+The main Claude session is the **Orchestrator**. Subagents cannot spawn subagents or ask the user questions, so the main session delegates each phase, relays clarification questions to the user, and enforces every gate. The full workflow, state tracking, and gate rules live in the `/run-agentic-sdlc <JIRA-ID> [story]` skill; use it for any end-to-end run.
 
-| Phase | Subagent | Output in `output/<JIRA-ID>/docs/` |
+| Phase | Subagent | Result |
 |---|---|---|
 | 0. Branch prep (local `sdlc/<JIRA-ID>`, no commit/push) | `pr-agent` | none |
-| 1. Requirements (pauses for user answers) | `requirements-agent` | `requirements.md` |
-| 2. Architecture | `architecture-agent` | `architecture.md` |
-| 3. Design review (BLOCKER/HIGH go back to architecture) | `design-review-agent` | `design-review.md` |
-| 4. Implementation plan | `implementation-planner-agent` | `impl-plan.md` |
-| 5. Implementation + tests | `implementation-agent` | code, tests |
-| 6. Code review (BLOCKER/HIGH go back to implementation) | `code-review-agent` | `code-review.md` |
-| 7. Verification | `verification-agent` | `verification.md` |
-| 8. Final documentation | `documentation-agent` | `final-output.md` (canonical), `final-output.docx` |
-| 9. Final-output validation (failures go back to documentation) | `verification-agent` | updates `verification.md` |
+| 1. Requirements (pauses for user answers) | `requirements-agent` | `requirements` JSON |
+| 2. Architecture | `architecture-agent` | `architecture` JSON |
+| 3. Design review (BLOCKER/HIGH go back to architecture) | `design-review-agent` | `design-review` JSON |
+| 4. Implementation plan | `implementation-planner-agent` | `impl-plan` JSON |
+| 5. Implementation + tests | `implementation-agent` | code, tests, `implementation` JSON |
+| 6. Code review (BLOCKER/HIGH go back to implementation) | `code-review-agent` | `code-review` JSON |
+| 7. Verification | `verification-agent` | `verification` JSON |
+| 8. Final documentation | `documentation-agent` | `output/<JIRA-ID>_final_implementation.md` |
+| 9. Final-output validation (failures go back to documentation) | `verification-agent` | validation result (JSON) |
 | 10. Commit, push, PR (never merge) | `pr-agent` | PR URL |
 
-The Orchestrator keeps `sdlc-state.md` current. Skills: `story-ingestion` (Jira retrieval), `requirements-traceability` (used by every phase), `verification`, `documentation`. Subagents preload the skills they need.
+Phase results are JSON envelopes returned to the Orchestrator, held in the session, and passed inline to later phases; they are never written to disk. The Orchestrator tracks workflow state in the session and records the gate attestation at the end of the final implementation file. Skills: `story-ingestion` (Jira retrieval), `requirements-traceability` (used by every phase), `verification`, `documentation`. Subagents preload the skills they need.
 
 Other commands: `/draft-requirements <JIRA-ID> [story]` (requirements only), `/sdlc-mcp-preflight` (read-only Atlassian/GitHub connectivity check).
 
 ## Output conventions
 
-- Every Jira run is isolated in `output/<JIRA-ID>/docs/`. Normalize keys to uppercase, validate the ID as a safe path segment (numeric IDs are digits only).
-- A new ID gets a new directory. If it exists, confirm it belongs to the same issue and resume without deleting or overwriting; ask if ownership is unclear. Never write to another issue's folder or a shared root `docs/`.
-- Require a Jira ID before creating artifacts from pasted, Word, or Confluence sources.
+- Each Jira run writes exactly one workflow file: `output/<JIRA-ID>_final_implementation.md`. No per-issue folders, no other markdown, no JSON files on disk. Normalize keys to uppercase, validate the ID as a safe path segment (numeric IDs are digits only).
+- If the file already exists, confirm it belongs to the same issue and ask before overwriting. Never write to another issue's file or a shared root `docs/`.
+- Require a Jira ID before starting from pasted, Word, or Confluence sources.
 - Keep generic project documentation (for example `FRAMEWORK.md`) outside `output/`.
-- `output/` does not exist until a workflow runs; the Orchestrator creates `output/<JIRA-ID>/docs/` for the supplied Jira ID. Its contents are tracked in git (nothing there is ignored) and committed with the PR.
+- The Documentation Agent creates `output/` if it does not exist. The file is tracked in git and committed with the PR. Earlier runs under `output/<JIRA-ID>/docs/` (for example SCRUM-7) predate this layout and are left unchanged.
 
 ## product-search (application)
 
@@ -62,7 +62,7 @@ There is no lint script. Follow existing code conventions; do not assume tooling
 - A PR must not be created before successful verification and final-output validation. Starting a workflow with a Jira ID authorizes only the scoped branch, commit, push, and PR creation after all gates pass; pause only when authentication, permission, or a decision outside that scope is needed.
 - Do not stash, discard, overwrite, or include unrelated user changes.
 - Never expose, hard-code, or commit credentials. Required environment variables: `JIRA_USERNAME`, `JIRA_API_TOKEN`, `GITHUB_PAT`.
-- Use least-privilege tools. Hooks in `.claude/settings.json` (`PreToolUse`) run `.claude/hooks/agent-safety-guard.js` (denies Atlassian writes, GitHub merges, destructive shell/Git) and `.claude/hooks/pr-publication-gate.js` (blocks push/PR unless the branch's `output/<JIRA-ID>/docs/` attestations pass). They are defense in depth, not an authorization boundary.
+- Use least-privilege tools. Hooks in `.claude/settings.json` (`PreToolUse`) run `.claude/hooks/agent-safety-guard.js` (denies Atlassian writes, GitHub merges, destructive shell/Git) and `.claude/hooks/pr-publication-gate.js` (blocks push/PR unless the `## Gate Attestation` in the branch's `output/<JIRA-ID>_final_implementation.md` passes). They are defense in depth, not an authorization boundary.
 
 ## Layout
 

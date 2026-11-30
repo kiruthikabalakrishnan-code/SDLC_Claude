@@ -1,5 +1,5 @@
-// PreToolUse PR gate: blocks pushes and PR publication unless the Jira-scoped
-// output directory contains passing verification and final-output attestations.
+// PreToolUse PR gate: blocks pushes and PR publication unless
+// output/<JIRA-ID>_final_implementation.md exists and its Gate Attestation passes.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -114,38 +114,32 @@ try {
   if (!issueId) {
     throw new Error("Cannot determine a valid Jira ID from the PR head or current sdlc/<JIRA-ID> branch.");
   }
-  const docsPath = path.join("output", issueId, "docs");
-  const state = readRequired(root, path.join(docsPath, "sdlc-state.md"));
-  const verification = readRequired(root, path.join(docsPath, "verification.md"));
-  readRequired(root, path.join(docsPath, "final-output.md"));
-  readRequired(root, path.join(docsPath, "final-output.docx"));
+  const finalFile = path.join("output", `${issueId}_final_implementation.md`);
+  const finalText = readRequired(root, finalFile);
 
-  if (!/^\s*PR publication gate:\s*PASS\s*$/im.test(state)) {
-    throw new Error(`${docsPath}/sdlc-state.md must contain \`PR publication gate: PASS\`.`);
+  if (!/^\s*PR publication gate:\s*PASS\s*$/im.test(finalText)) {
+    throw new Error(`${finalFile} must contain \`PR publication gate: PASS\`.`);
   }
-  if (!/^\s*Unresolved blockers:\s*none\s*$/im.test(state)) {
-    throw new Error(`${docsPath}/sdlc-state.md must contain \`Unresolved blockers: none\`.`);
+  if (!/^\s*Unresolved blockers:\s*none\s*$/im.test(finalText)) {
+    throw new Error(`${finalFile} must contain \`Unresolved blockers: none\`.`);
   }
-  if (!/^\s*Final-output validation:\s*PASS\s*$/im.test(state)) {
-    throw new Error(`${docsPath}/sdlc-state.md must contain \`Final-output validation: PASS\`.`);
+  if (!/^\s*Final-output validation:\s*PASS\s*$/im.test(finalText)) {
+    throw new Error(`${finalFile} must contain \`Final-output validation: PASS\`.`);
   }
 
-  const status = verification.match(/^\s*Final status:\s*(PASS|PASS_WITH_WARNINGS|FAIL)\s*$/im);
+  const status = finalText.match(/^\s*Final status:\s*(PASS|PASS_WITH_WARNINGS|FAIL)\s*$/im);
   if (!status || status[1].toUpperCase() === "FAIL") {
     throw new Error(
-      `${docsPath}/verification.md must report \`Final status: PASS\` or \`PASS_WITH_WARNINGS\`.`,
+      `${finalFile} must report \`Final status: PASS\` or \`PASS_WITH_WARNINGS\`.`,
     );
   }
   if (
     status[1].toUpperCase() === "PASS_WITH_WARNINGS" &&
-    !/^\s*Warning acceptance:\s*approved by user\s*$/im.test(state)
+    !/^\s*Warning acceptance:\s*approved by user\s*$/im.test(finalText)
   ) {
     throw new Error(
-      `PASS_WITH_WARNINGS requires \`Warning acceptance: approved by user\` in ${docsPath}/sdlc-state.md.`,
+      `PASS_WITH_WARNINGS requires \`Warning acceptance: approved by user\` in ${finalFile}.`,
     );
-  }
-  if (!/^\s*Final-output validation:\s*PASS\s*$/im.test(verification)) {
-    throw new Error(`${docsPath}/verification.md must contain \`Final-output validation: PASS\`.`);
   }
 } catch (error) {
   deny(`PR publication gate blocked: ${error.message}`);

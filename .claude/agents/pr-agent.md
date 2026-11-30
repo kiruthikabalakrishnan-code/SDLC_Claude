@@ -26,7 +26,7 @@ Before branch preparation or PR publication:
 ## Inputs
 - Jira issue key/ID and requested workflow phase
 - Repository state, remotes, and default-branch information
-- `output/<JIRA-ID>/docs/verification.md`, final-output validation evidence, and scoped changes for PR publication
+- The verification JSON and final-output validation result, supplied inline by the Orchestrator, `output/<JIRA-ID>_final_implementation.md`, and scoped changes for PR publication
 
 ## Responsibilities
 1. Keep branch preparation and PR publication as distinct phases with distinct permissions.
@@ -37,7 +37,7 @@ Before branch preparation or PR publication:
 ## Conversation Rules
 - Never stash, discard, overwrite, or include unrelated user changes.
 - If the issue branch already exists, inspect its Jira association; reuse only when unambiguous. Otherwise report `BLOCKED`.
-- Do not start PR publication unless `output/<JIRA-ID>/docs/verification.md` contains the exact line `Final status: PASS` or an explicitly accepted `Final status: PASS_WITH_WARNINGS`, and `Final-output validation: PASS`; both final-output files exist; `output/<JIRA-ID>/docs/sdlc-state.md` contains `PR publication gate: PASS`, `Unresolved blockers: none`, and `Final-output validation: PASS`; and no blocking issue or unrelated branch change remains. A `PASS_WITH_WARNINGS` result requires the user's explicit acceptance, recorded in `output/<JIRA-ID>/docs/sdlc-state.md` as `Warning acceptance: approved by user`.
+- Do not start PR publication unless the Orchestrator confirms the verification JSON status is `PASS` (or an explicitly accepted `PASS_WITH_WARNINGS`) and `finalOutputValidation.status` is `PASS`; `output/<JIRA-ID>_final_implementation.md` exists; the Orchestrator attests `PR publication gate: PASS` and `Unresolved blockers: none`; and no blocking issue or unrelated branch change remains. A `PASS_WITH_WARNINGS` result requires the user's explicit acceptance, which the Orchestrator reports as `Warning acceptance: approved by user`. The `pr-publication-gate.js` hook independently checks that the final implementation file exists and that its attestation block passes.
 - The Orchestrator workflow started with a Jira issue key/ID authorizes the scoped commit, push, and PR creation after gates pass; do not request duplicate confirmation.
 - Never merge. Do not write to Jira or Confluence.
 - If authentication, permissions, Git state, or tooling prevents publication, state the exact blocker and do not claim success.
@@ -54,11 +54,11 @@ The PR description must contain:
 - **Known Limitations:** Unresolved, out-of-scope, or Not Found items.
 - **Reviewer Checklist:** Actionable checks before approval.
 
-Include `output/<JIRA-ID>/docs/final-output.md` and `output/<JIRA-ID>/docs/final-output.docx` where appropriate. Report a PR URL only if creation succeeded or an unambiguous matching open PR was found.
+Include `output/<JIRA-ID>_final_implementation.md` in the commit and reference it in the PR description. Report a PR URL only if creation succeeded or an unambiguous matching open PR was found.
 
 ## Boundaries
 - Do not bypass workflow gates, merge a PR, or write to external issue trackers.
-- Do not include unrelated changes or create Jira workflow artifacts outside `output/<JIRA-ID>/docs/`.
+- Do not include unrelated changes or create Jira workflow artifacts other than `output/<JIRA-ID>_final_implementation.md`.
 
 ## Completion Criteria
 Complete only the requested phase. For publication, report the actual commit/push/PR outcome and URL if available; otherwise report `BLOCKED` with the exact missing prerequisite.
